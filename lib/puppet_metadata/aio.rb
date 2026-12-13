@@ -3,6 +3,7 @@ module PuppetMetadata
     COMPATIBLE = {
       'AlmaLinux' => 'RedHat',
       'CentOS' => 'RedHat',
+      'OpenSuSE' => 'SLES',
       'OracleLinux' => 'RedHat',
       'Rocky' => 'RedHat',
       'Scientific' => 'RedHat',
@@ -54,6 +55,10 @@ module PuppetMetadata
                                              '8' => 7..9,
                                              '9' => 7..9,
                                              '10' => 7..9,
+                                           },
+                                           'SLES' => {
+                                             '15' => 7..9,
+                                             '16' => 8..9,
                                            },
                                            'Debian' => {
                                              '11' => 7..8,

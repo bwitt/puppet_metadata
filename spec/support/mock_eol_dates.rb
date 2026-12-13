@@ -25,6 +25,7 @@ module PuppetMetadata
           'Amazon' => slice_versions(all_dates, 'Amazon', ['2018.03', '2.0', '2023']),
           'CentOS' => slice_versions(all_dates, 'CentOS', %w[7 8 9 10]),
           'Debian' => slice_versions(all_dates, 'Debian', %w[11 12 13]),
+          'OpenSuSE' => slice_versions(all_dates, 'OpenSuSE', %w[15 15.6 16 16.0 16.1]),
           'RedHat' => slice_versions(all_dates, 'RedHat', %w[7 8 9 10]),
           'Rocky' => slice_versions(all_dates, 'Rocky', %w[8 9 10]),
           'SLES' => slice_versions(all_dates, 'SLES', %w[11 12 12.5 15 15.5 15.6 15.7]),

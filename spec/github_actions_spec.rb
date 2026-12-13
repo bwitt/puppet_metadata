@@ -179,6 +179,29 @@ describe PuppetMetadata::GithubActions do
         end
       end
 
+      context 'with SLES and OpenSuSE' do
+        let(:at) { Date.new(2026, 12, 1) }
+        let(:metadata) do
+          super().merge(
+            operatingsystem_support: [
+              { operatingsystem: 'OpenSuSE', operatingsystemrelease: %w[15 16] },
+              { operatingsystem: 'SLES', operatingsystemrelease: %w[15 16] },
+            ],
+          )
+        end
+
+        it 'is expected to contain non-EOL releases with AIO builds' do
+          expect(subject).to contain_exactly(
+            { name: 'OpenVox 8 - OpenSuSE 16', env: { 'BEAKER_PUPPET_COLLECTION' => 'openvox8', 'BEAKER_SETFILE' => 'opensuse16-64{hostname=opensuse16-64-openvox8}' } },
+            { name: 'OpenVox 7 - SLES 15', env: { 'BEAKER_PUPPET_COLLECTION' => 'openvox7', 'BEAKER_SETFILE' => 'sles15-64{hostname=sles15-64-openvox7}' } },
+            { name: 'OpenVox 8 - SLES 15', env: { 'BEAKER_PUPPET_COLLECTION' => 'openvox8', 'BEAKER_SETFILE' => 'sles15-64{hostname=sles15-64-openvox8}' } },
+            { name: 'OpenVox 8 - SLES 16', env: { 'BEAKER_PUPPET_COLLECTION' => 'openvox8', 'BEAKER_SETFILE' => 'sles16-64{hostname=sles16-64-openvox8}' } },
+            { name: 'Puppet 7 - SLES 15', env: { 'BEAKER_PUPPET_COLLECTION' => 'puppet7', 'BEAKER_SETFILE' => 'sles15-64{hostname=sles15-64-puppet7}' } },
+            { name: 'Puppet 8 - SLES 15', env: { 'BEAKER_PUPPET_COLLECTION' => 'puppet8', 'BEAKER_SETFILE' => 'sles15-64{hostname=sles15-64-puppet8}' } },
+          )
+        end
+      end
+
       context 'when collection is set' do
         context 'with value staging' do
           let(:options) { super().merge(collection: 'staging') }

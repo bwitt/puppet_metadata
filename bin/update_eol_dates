@@ -15,6 +15,7 @@ OS_MAPPING = {
   'Amazon' => 'amazon-linux',
   'CentOS' => 'centos',
   'Debian' => 'debian',
+  'OpenSuSE' => 'opensuse',
   'OracleLinux' => 'oracle-linux',
   'Fedora' => 'fedora',
   'FreeBSD' => 'freebsd',
@@ -24,6 +25,9 @@ OS_MAPPING = {
   'SLES' => 'sles',
   'Ubuntu' => 'ubuntu',
 }.freeze
+
+# OSes whose major versions get the EOL of their latest point release
+MAJOR_RELEASE_OSES = %w[OpenSuSE SLES].freeze
 
 def fetch_eol_data(product)
   uri = URI("https://endoflife.date/api/#{product}.json")
@@ -200,10 +204,10 @@ def handle_ubuntu(current_data)
   updated_data
 end
 
-# endoflife.date only lists SLES service packs. Each major release gets the
-# EOL of its latest service pack.
-def handle_sles(product_id, current_data)
-  updated_data = update_os_data('SLES', product_id, current_data)
+# endoflife.date only lists point releases (SLES service packs, openSUSE Leap
+# minor releases). Each major release gets the EOL of its latest point release.
+def handle_major_releases(os_name, product_id, current_data)
+  updated_data = update_os_data(os_name, product_id, current_data)
 
   service_packs = updated_data.keys.grep(/\A\d+\.\d+\z/)
   service_packs.group_by { |version| version.split('.').first }.each do |major, versions|
@@ -250,8 +254,8 @@ def main
       updated_data[os_name] = handle_centos(current_data)
     elsif os_name == 'Ubuntu'
       updated_data[os_name] = handle_ubuntu(current_data)
-    elsif os_name == 'SLES'
-      updated_data[os_name] = handle_sles(product_id, current_data)
+    elsif MAJOR_RELEASE_OSES.include?(os_name)
+      updated_data[os_name] = handle_major_releases(os_name, product_id, current_data)
     elsif product_id
       updated_data[os_name] = update_os_data(os_name, product_id, current_data)
     else

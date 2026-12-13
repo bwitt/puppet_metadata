@@ -18,6 +18,8 @@ describe PuppetMetadata::Beaker do
       ['SLES', '12', ['sles12-64', 'SLES 12']],
       ['SLES', '15', ['sles15-64', 'SLES 15']],
       ['SLES', '15.7', ['sles15-64', 'SLES 15.7']],
+      ['OpenSuSE', '15', ['opensuse15-64', 'OpenSuSE 15']],
+      ['OpenSuSE', '16.0', ['opensuse16-64', 'OpenSuSE 16.0']],
     ].each do |os, release, expected|
       it { expect(described_class.os_release_to_setfile(os, release)).to eq(expected) }
     end

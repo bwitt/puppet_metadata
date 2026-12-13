@@ -41,7 +41,7 @@ module PuppetMetadata
         return unless os_supported?(os)
 
         aos = adjusted_os(os)
-        name_release = (os == 'SLES') ? release.split('.').first : release
+        name_release = OperatingSystem.major_releases_only?(os) ? release.split('.').first : release
         name = "#{aos}#{name_release.tr('.', '')}-64"
         human_name = "#{os} #{release}"
 
@@ -86,7 +86,7 @@ module PuppetMetadata
       # Return whether a Beaker setfile can be generated for the given OS
       # @param [String] os The operating system
       def os_supported?(os)
-        %w[Amazonlinux Amazon Archlinux CentOS Fedora Debian Ubuntu Rocky AlmaLinux OracleLinux SLES].include?(os)
+        %w[Amazonlinux Amazon Archlinux CentOS Fedora Debian Ubuntu Rocky AlmaLinux OracleLinux SLES OpenSuSE].include?(os)
       end
 
       private

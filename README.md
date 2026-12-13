@@ -101,7 +101,7 @@ Debian => 13
 
 These OSes are exceptions (to align with [beaker-hostgenerator](https://github.com/voxpupuli/beaker-hostgenerator) support):
 
-- For SLES, only major versions are added.
+- For openSUSE and SLES, only major versions are added.
 - For Ubuntu, only LTS versions are added.
 
 ### Remove EOL OS versions
@@ -399,6 +399,7 @@ The EOL dates for operating systems are stored in `data/eol_dates.json` and are 
 - For Debian, this is the end of LTS, not standard support or Extended LTS.
 - For CentOS, this is security support, not active support.
 - For OracleLinux, this is basic support, not extended support.
+- For openSUSE, this is the end of the latest point release.
 - For RedHat, this is maintenance support, not extended life cycle.
 - For Rocky, this is security support, not active support.
 - For SLES, this is general support, not long term service pack support.

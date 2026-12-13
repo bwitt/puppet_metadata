@@ -136,5 +136,14 @@ describe PuppetMetadata::OperatingSystem do
         expect(described_class.supported_releases(os, date)).to contain_exactly('15')
       end
     end
+
+    context 'with OpenSuSE' do
+      let(:os) { 'OpenSuSE' }
+      let(:date) { Date.parse('2026-01-01') }
+
+      it 'returns only major versions' do
+        expect(described_class.supported_releases(os, date)).to contain_exactly('15', '16')
+      end
+    end
   end
 end

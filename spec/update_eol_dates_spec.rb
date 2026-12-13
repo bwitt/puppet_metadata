@@ -25,7 +25,7 @@ RSpec.describe 'update_eol_dates' do
     it 'contains all expected operating systems' do
       expect(OS_MAPPING.keys).to include(
         'AlmaLinux', 'Amazon', 'CentOS', 'Debian', 'OracleLinux',
-        'Fedora', 'FreeBSD', 'RedHat', 'Rocky', 'Scientific', 'SLES', 'Ubuntu'
+        'Fedora', 'FreeBSD', 'OpenSuSE', 'RedHat', 'Rocky', 'Scientific', 'SLES', 'Ubuntu'
       )
     end
 
@@ -354,7 +354,7 @@ RSpec.describe 'update_eol_dates' do
     end
   end
 
-  describe '#handle_sles' do
+  describe '#handle_major_releases' do
     let(:current_data) do
       {
         'SLES' => {
@@ -377,20 +377,20 @@ RSpec.describe 'update_eol_dates' do
     end
 
     it 'adds major versions with the EOL of the latest service pack' do
-      result = capture_stdout { handle_sles('sles', current_data) }
+      result = capture_stdout { handle_major_releases('SLES', 'sles', current_data) }
       expect(result['16']).to eq('2028-11-30')
       expect(result['15']).to eq('2031-07-31')
       expect(result['11']).to eq('2019-03-31')
     end
 
     it 'keeps the service packs' do
-      result = capture_stdout { handle_sles('sles', current_data) }
+      result = capture_stdout { handle_major_releases('SLES', 'sles', current_data) }
       expect(result).to include('16.1' => '2028-11-30', '16.0' => '2027-11-30')
     end
 
     it 'marks a major version as not EOL while a service pack is not EOL' do
       sles_data << { 'cycle' => '16.2', 'eol' => false }
-      result = capture_stdout { handle_sles('sles', current_data) }
+      result = capture_stdout { handle_major_releases('SLES', 'sles', current_data) }
       expect(result).to include('16' => nil)
     end
   end

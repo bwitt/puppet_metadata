@@ -39,8 +39,13 @@ module PuppetMetadata
         year.even?
       end
 
-      def sles_major_version?(release)
+      def major_version?(release)
         release.match?(/^\d+$/)
+      end
+
+      # Whether only major releases (e.g. SLES 15, not 15.7) are tracked
+      def major_releases_only?(operatingsystem)
+        %w[OpenSuSE SLES].include?(operatingsystem)
       end
 
       # Return the EOL date for the given operating system release
@@ -87,7 +92,7 @@ module PuppetMetadata
 
         keys = releases.keys
         keys = keys.select { |release| ubuntu_lts_version?(release) } if operatingsystem == 'Ubuntu'
-        keys = keys.select { |release| sles_major_version?(release) } if operatingsystem == 'SLES'
+        keys = keys.select { |release| major_version?(release) } if major_releases_only?(operatingsystem)
         keys.max_by { |release| Gem::Version.new(release) }
       end
 
@@ -103,7 +108,7 @@ module PuppetMetadata
         return [] unless releases
 
         releases = releases.select { |release, _eol_date| ubuntu_lts_version?(release) } if operatingsystem == 'Ubuntu'
-        releases = releases.select { |release, _eol_date| sles_major_version?(release) } if operatingsystem == 'SLES'
+        releases = releases.select { |release, _eol_date| major_version?(release) } if major_releases_only?(operatingsystem)
 
         at ||= Date.today
         releases.select { |_release, eol_date| !eol_date || Date.parse(eol_date) > at }.keys
