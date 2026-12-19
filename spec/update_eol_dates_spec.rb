@@ -217,13 +217,13 @@ RSpec.describe 'update_eol_dates' do
       result = capture_stdout { handle_amazon_linux(current_data) }
       expect(result).to be_a(Hash)
       expect(result['2018.03']).to eq('2023-12-31')
-      expect(result['2.0']).to eq('2025-06-30') # AL2 cycle "2" mapped to "2.0"
+      expect(result['2']).to eq('2025-06-30')
     end
 
-    it 'maps AL2 cycle "2" to version "2.0"' do
+    it 'keeps AL2 as "2", as Facter reports it' do
       result = capture_stdout { handle_amazon_linux(current_data) }
-      expect(result).to have_key('2.0')
-      expect(result).not_to have_key('2')
+      expect(result).to have_key('2')
+      expect(result).not_to have_key('2.0')
     end
 
     it 'preserves versions not in any API' do

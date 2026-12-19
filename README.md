@@ -17,6 +17,7 @@ Its API allow easy iteration over its illogical data structures.
     - [List supported OS versions](#list-supported-os-versions)
     - [Add missing supported OS versions](#add-missing-supported-os-versions)
     - [Remove EOL OS versions](#remove-eol-os-versions)
+    - [Normalize OS names and versions](#normalize-os-names-and-versions)
   - [Generating Github Actions outputs](#generating-github-actions-outputs)
   - [Generating GitLab child pipelines](#generating-gitlab-child-pipelines)
   - [Work with the API](#work-with-the-api)
@@ -124,6 +125,29 @@ $ bundle exec puppet-metadata os-versions --add-missing --noop
 [NOOP] Would add support:
 CentOS => 10
 Debian => 13
+```
+
+### Normalize OS names and versions
+
+Use `--normalize` to rename operating systems to what Facter reports in `os.name` (except `Windows`, which is capitalized by convention), and releases to how they're tracked in the EOL dates, such as `2` for Amazon Linux 2.
+This is also what [rspec-puppet-facts](https://github.com/voxpupuli/rspec-puppet-facts) needs to find facts for unit tests.
+Entries that end up with the same name are merged:
+
+```
+$ bundle exec puppet-metadata os-versions --normalize
+Normalized:
+AmazonLinux => Amazon
+AmazonLinux 2.0 => Amazon 2
+ArchLinux => Archlinux
+```
+
+It runs before `--add-missing` and `--remove-eol`, so they recognize every entry.
+Without `--normalize`, `os-versions` warns about entries it would change and leaves them alone:
+
+```
+$ bundle exec puppet-metadata os-versions --remove-eol
+Warning: AmazonLinux isn't recognized, use --normalize to rename it to Amazon
+Warning: AmazonLinux 2.0 isn't recognized, use --normalize to rename it to Amazon 2
 ```
 
 ## Generating Github Actions outputs

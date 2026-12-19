@@ -11,6 +11,9 @@ class OsVersionsCommand < PuppetMetadata::BaseCommand
       opts.on('--os OPERATINGSYSTEM', 'Only process the specific operating system') do |value|
         options[:os] = value
       end
+      opts.on('--normalize', 'Rename OSes to what Facter reports and normalize releases in metadata.json') do
+        options[:normalize] = true
+      end
       opts.on('--add-missing', 'Add missing supported OS versions to metadata.json') do
         options[:add_missing] = true
       end
@@ -24,27 +27,45 @@ class OsVersionsCommand < PuppetMetadata::BaseCommand
   end
 
   def run
-    changes_made = false
+    warn_unnormalized unless @options[:normalize]
 
-    if @options[:add_missing] && @options[:remove_eol]
-      # Run both operations in sequence
-      changes_made |= add_missing
-      changes_made |= remove_eol
-    elsif @options[:add_missing]
-      changes_made = add_missing
-    elsif @options[:remove_eol]
-      changes_made = remove_eol
-    else
+    unless @options[:normalize] || @options[:add_missing] || @options[:remove_eol]
       list_versions
       return
     end
+
+    # Normalize first, so the other operations recognize every entry
+    changes_made = false
+    changes_made |= normalize if @options[:normalize]
+    changes_made |= add_missing if @options[:add_missing]
+    changes_made |= remove_eol if @options[:remove_eol]
 
     PuppetMetadata.write(filename, metadata) if changes_made && !@options[:noop]
   end
 
   private
 
+  # Entries that need normalizing are skipped by the other operations
+  def warn_unnormalized
+    metadata.operatingsystem_normalizations(@options[:os]).each do |from, to|
+      warn "Warning: #{from} isn't recognized, use --normalize to rename it to #{to}"
+    end
+  end
+
   # rubocop:disable Naming/PredicateMethod
+  def normalize
+    changes = metadata.normalize_operatingsystems
+
+    return false unless changes.any?
+
+    puts @options[:noop] ? '[NOOP] Would normalize:' : 'Normalized:'
+    changes.each do |from, to|
+      puts "#{from} => #{to}"
+    end
+
+    true
+  end
+
   def add_missing
     added = metadata.add_supported_operatingsystems(@options[:at], @options[:os])
 

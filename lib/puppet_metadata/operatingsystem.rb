@@ -17,6 +17,27 @@ module PuppetMetadata
     # Lazy load the JSON data to minimize disk I/O and JSON parsing.
     EOL_DATES_FILE = File.expand_path('../../data/eol_dates.json', __dir__).freeze
 
+    # Operating system names as Facter reports them in os.name, except Windows
+    # which is capitalized by convention
+    NAMES = %w[AlmaLinux Amazon Archlinux CentOS Darwin Debian Fedora FreeBSD Gentoo OpenBSD OpenSuSE OracleLinux RedHat Rocky Scientific SLES Solaris Ubuntu Windows].freeze
+
+    # Other names used for operating systems, mapped to the name Facter reports
+    NAME_ALIASES = {
+      'Alma' => 'AlmaLinux',
+      'Alma Linux' => 'AlmaLinux',
+      'Amazon Linux' => 'Amazon',
+      'AmazonLinux' => 'Amazon',
+      'Arch' => 'Archlinux',
+      'Arch Linux' => 'Archlinux',
+      'Oracle' => 'OracleLinux',
+      'Oracle Linux' => 'OracleLinux',
+      'Red Hat' => 'RedHat',
+      'RHEL' => 'RedHat',
+      'Rocky Linux' => 'Rocky',
+      'RockyLinux' => 'Rocky',
+      'SUSE' => 'SLES',
+    }.freeze
+
     def self.const_missing(name)
       return super unless name == :EOL_DATES
 
@@ -41,6 +62,32 @@ module PuppetMetadata
 
       def sles_major_version?(release)
         release.match?(/^\d+$/)
+      end
+
+      # Return the operating system name as Facter reports it
+      # @param [String] operatingsystem
+      #   The operating system name, possibly misspelled
+      # @return [String]
+      #   The normalized name, or the given name if it's unknown
+      def normalize_name(operatingsystem)
+        NAME_ALIASES.find { |name, _| name.casecmp?(operatingsystem) }&.last ||
+          (NAMES | OperatingSystem::EOL_DATES.keys).find { |name| name.casecmp?(operatingsystem) } ||
+          operatingsystem
+      end
+
+      # Return the release as it's tracked in the EOL dates, such as 12 for 12.0
+      # @param [String] operatingsystem
+      #   The operating system name
+      # @param [String] release
+      #   The operating system release
+      # @return [String]
+      #   The normalized release, or the given release if it's unknown
+      def normalize_release(operatingsystem, release)
+        releases = OperatingSystem::EOL_DATES.fetch(operatingsystem, {}).keys
+        return release if releases.include?(release) || !Gem::Version.correct?(release)
+
+        version = Gem::Version.new(release)
+        releases.find { |known| Gem::Version.correct?(known) && Gem::Version.new(known) == version } || release
       end
 
       # Return the EOL date for the given operating system release

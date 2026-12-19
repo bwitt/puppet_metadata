@@ -163,6 +163,87 @@ describe OsVersionsCommand do
       end
     end
 
+    context 'with --normalize' do
+      let(:options) { super().merge(normalize: true) }
+      let(:metadata_content) do
+        super().merge(
+          operatingsystem_support: [
+            { operatingsystem: 'AmazonLinux', operatingsystemrelease: ['2023'] },
+            { operatingsystem: 'Debian', operatingsystemrelease: ['12'] },
+          ],
+        )
+      end
+      let(:written_data) { [] }
+
+      before do
+        allow(PuppetMetadata).to receive(:write) do |_path, metadata|
+          written_data << metadata
+        end
+      end
+
+      it 'shows the changes' do
+        expect { command.run }.to output("Normalized:\nAmazonLinux => Amazon\n").to_stdout
+      end
+
+      it 'writes the normalized metadata' do
+        capture_stdout { command.run }
+        expect(written_data.last.operatingsystems).to eq({ 'Amazon' => ['2023'], 'Debian' => ['12'] })
+      end
+
+      it 'does not warn' do
+        expect { capture_stdout { command.run } }.not_to output.to_stderr
+      end
+
+      context 'with --noop' do
+        let(:options) { super().merge(noop: true) }
+
+        it 'shows what would be normalized without writing' do
+          expect { command.run }.to output(/\[NOOP\] Would normalize:/).to_stdout
+          expect(PuppetMetadata).not_to have_received(:write)
+        end
+      end
+    end
+
+    context 'with entries that need normalizing' do
+      let(:metadata_content) do
+        super().merge(
+          operatingsystem_support: [
+            { operatingsystem: 'AmazonLinux', operatingsystemrelease: ['2.0'] },
+            { operatingsystem: 'Debian', operatingsystemrelease: ['12'] },
+          ],
+        )
+      end
+      let(:warning) do
+        "Warning: AmazonLinux isn't recognized, use --normalize to rename it to Amazon\n" \
+          "Warning: AmazonLinux 2.0 isn't recognized, use --normalize to rename it to Amazon 2\n"
+      end
+
+      before do
+        allow(PuppetMetadata).to receive(:write)
+      end
+
+      it 'warns when listing' do
+        expect { capture_stdout { command.run } }.to output(warning).to_stderr
+      end
+
+      context 'with --remove-eol' do
+        let(:options) { super().merge(remove_eol: true) }
+
+        it 'warns and leaves the entries alone' do
+          expect { capture_stdout { command.run } }.to output(warning).to_stderr
+          expect(PuppetMetadata).not_to have_received(:write)
+        end
+      end
+
+      context 'with --os for another OS' do
+        let(:options) { super().merge(os: 'Debian') }
+
+        it 'does not warn' do
+          expect { capture_stdout { command.run } }.not_to output.to_stderr
+        end
+      end
+    end
+
     context 'with both --add-missing and --remove-eol' do
       let(:options) { super().merge(add_missing: true, remove_eol: true) }
 
