@@ -105,9 +105,6 @@ def handle_amazon_linux(current_data)
     version = cycle['cycle'].to_s
     eol = parse_eol_date(cycle['eol'])
 
-    # Map version "2" to "2.0" for compatibility with existing metadata entries
-    version = '2.0' if version == '2'
-
     if eol
       updated_data[version] = eol
       puts "  #{version}: #{eol}"

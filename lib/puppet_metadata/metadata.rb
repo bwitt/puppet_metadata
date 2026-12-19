@@ -144,6 +144,45 @@ module PuppetMetadata
       added
     end
 
+    # Rename operating systems to what Facter reports and releases to how
+    # they're tracked in the EOL dates. Entries that end up with the same name
+    # are merged.
+    #
+    # @return [Hash[String, String]]
+    #   The changed names and releases, mapped to their normalized values
+    def normalize_operatingsystems
+      changes = {}
+      normalized = {}
+
+      operatingsystems.each do |os, releases|
+        name = OperatingSystem.normalize_name(os)
+        changes[os] = name if name != os
+
+        releases = releases&.map do |release|
+          normalized_release = OperatingSystem.normalize_release(name, release)
+          changes["#{os} #{release}"] = "#{name} #{normalized_release}" if normalized_release != release
+          normalized_release
+        end&.uniq
+
+        normalized[name] = if normalized.key?(name)
+                             normalized[name] && releases && (normalized[name] | releases)
+                           else
+                             releases
+                           end
+      end
+
+      metadata['operatingsystem_support'] = normalized.map do |os, releases|
+        result = { 'operatingsystem' => os }
+        result['operatingsystemrelease'] = releases unless releases.nil?
+        result
+      end
+
+      # Clear the memoized operatingsystems so it gets recalculated
+      @operatingsystems = nil
+
+      changes
+    end
+
     # @param [Date, nil] at The date to check the EOL time. Today is used when nil.
     # @param [String, nil] desired_os the name of the operating system from metadata.json we want to update. All OSes are processed when nil.
     # @return [Hash[String, Array[String]]]

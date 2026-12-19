@@ -286,6 +286,43 @@ describe PuppetMetadata::Metadata do
         end
       end
 
+      describe 'normalize_operatingsystems' do
+        include_context 'with mock eol dates'
+
+        let(:metadata) do
+          super().merge(
+            operatingsystem_support: [
+              { operatingsystem: 'AmazonLinux', operatingsystemrelease: %w[2.0 2023] },
+              { operatingsystem: 'Amazon', operatingsystemrelease: %w[2] },
+              { operatingsystem: 'ArchLinux' },
+              { operatingsystem: 'Debian', operatingsystemrelease: %w[12] },
+            ],
+          )
+        end
+
+        it 'returns the changes' do
+          expect(subject.normalize_operatingsystems).to eq({
+                                                             'AmazonLinux' => 'Amazon',
+                                                             'AmazonLinux 2.0' => 'Amazon 2',
+                                                             'ArchLinux' => 'Archlinux',
+                                                           })
+        end
+
+        it 'merges and renames operating systems' do
+          subject.normalize_operatingsystems
+          expect(subject.operatingsystems).to eq({
+                                                   'Amazon' => %w[2 2023],
+                                                   'Archlinux' => nil,
+                                                   'Debian' => %w[12],
+                                                 })
+        end
+
+        it 'leaves normalized metadata unchanged' do
+          subject.normalize_operatingsystems
+          expect(subject.normalize_operatingsystems).to eq({})
+        end
+      end
+
       describe 'remove_eol_operatingsystems' do
         it 'removes EOL operating systems' do
           expect(subject.remove_eol_operatingsystems(at)).to eq({ 'Ubuntu' => ['14.04'] })

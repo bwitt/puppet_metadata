@@ -20,6 +20,35 @@ describe PuppetMetadata::OperatingSystem do
     end
   end
 
+  describe 'normalize_name' do
+    [
+      %w[Amazon Amazon],
+      %w[AmazonLinux Amazon],
+      %w[Amazonlinux Amazon],
+      %w[ArchLinux Archlinux],
+      %w[RHEL RedHat],
+      %w[ubuntu Ubuntu],
+      %w[Windows Windows],
+      %w[windows Windows],
+      %w[DoesNotExist DoesNotExist],
+    ].each do |name, expected|
+      it { expect(described_class.normalize_name(name)).to eq(expected) }
+    end
+  end
+
+  describe 'normalize_release' do
+    [
+      ['Amazon', '2.0', '2'],
+      ['Amazon', '2', '2'],
+      ['Amazon', '2023', '2023'],
+      ['Debian', '12.0', '12'],
+      ['Debian', 'sid', 'sid'],
+      ['DoesNotExist', '1.0', '1.0'],
+    ].each do |os, release, expected|
+      it { expect(described_class.normalize_release(os, release)).to eq(expected) }
+    end
+  end
+
   describe 'latest_release' do
     it 'returns nil for an unknown os' do
       expect(described_class.latest_release('DoesNotExist')).to be_nil

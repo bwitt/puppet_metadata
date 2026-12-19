@@ -22,7 +22,7 @@ module PuppetMetadata
 
         {
           'AlmaLinux' => slice_versions(all_dates, 'AlmaLinux', %w[8 9 10]),
-          'Amazon' => slice_versions(all_dates, 'Amazon', ['2018.03', '2.0', '2023']),
+          'Amazon' => slice_versions(all_dates, 'Amazon', %w[2018.03 2 2023]),
           'CentOS' => slice_versions(all_dates, 'CentOS', %w[7 8 9 10]),
           'Debian' => slice_versions(all_dates, 'Debian', %w[11 12 13]),
           'RedHat' => slice_versions(all_dates, 'RedHat', %w[7 8 9 10]),
