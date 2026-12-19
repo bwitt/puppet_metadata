@@ -17,6 +17,7 @@ Its API allow easy iteration over its illogical data structures.
     - [List supported OS versions](#list-supported-os-versions)
     - [Add missing supported OS versions](#add-missing-supported-os-versions)
     - [Remove EOL OS versions](#remove-eol-os-versions)
+  - [Show Puppet versions per OS](#show-puppet-versions-per-os)
   - [Generating Github Actions outputs](#generating-github-actions-outputs)
   - [Generating GitLab child pipelines](#generating-gitlab-child-pipelines)
   - [Work with the API](#work-with-the-api)
@@ -43,8 +44,10 @@ Usage: puppet-metadata [options] <action> [options]
         --filename METADATA          Metadata filename
 
 ACTIONS
-  os-versions         Manage operating system versions in metadata.json
-  setfiles            Show the various setfiles supported by the metadata
+  gitlab-ci          Generate a GitLab child pipeline
+  os-versions        Manage operating system versions in metadata.json
+  puppet-versions    Show the Puppet versions available for each operating system
+  setfiles           Show the various setfiles supported by the metadata
 
 See 'puppet-metadata ACTION --help' for more information on a specific action.
 ```
@@ -125,6 +128,21 @@ $ bundle exec puppet-metadata os-versions --add-missing --noop
 CentOS => 10
 Debian => 13
 ```
+
+## Show Puppet versions per OS
+
+The `puppet-versions` command shows which Puppet and OpenVox AIO builds, and which distro Puppet packages, are available for each OS release.
+This is what `metadata2gha` uses to build the acceptance test matrix.
+
+```
+$ bundle exec puppet-metadata puppet-versions --os Debian
+OS      Release  Puppet AIO  OpenVox AIO  Distro Puppet  EOL
+Debian  11       7, 8        7, 8                        2026-08-31
+Debian  12       7, 8        7, 8, 9                     2028-06-30
+Debian  13                   8, 9                        2030-06-30
+```
+
+Without `--os`, all known OSes are shown.
 
 ## Generating Github Actions outputs
 

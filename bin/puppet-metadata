@@ -23,7 +23,7 @@ def main
 
     opts.separator ''
     opts.separator 'ACTIONS'
-    width = subcommands.keys.max { |command, _parser| command.length }.length
+    width = subcommands.keys.map(&:length).max
     parsers.each do |command, parser|
       # TODO: positional argument
       parser.banner = "Usage: #{opts.program_name} #{command} [options]"
