@@ -18,6 +18,7 @@ Its API allow easy iteration over its illogical data structures.
     - [Add missing supported OS versions](#add-missing-supported-os-versions)
     - [Remove EOL OS versions](#remove-eol-os-versions)
   - [Generating Github Actions outputs](#generating-github-actions-outputs)
+    - [Which operating systems get acceptance tests](#which-operating-systems-get-acceptance-tests)
   - [Generating GitLab child pipelines](#generating-gitlab-child-pipelines)
   - [Work with the API](#work-with-the-api)
     - [List all supported operating systems](#list-all-supported-operating-systems)
@@ -129,30 +130,48 @@ Debian => 13
 ## Generating Github Actions outputs
 
 To get outputs [usable in Github Actions](https://docs.github.com/en/free-pro-team@latest/actions/reference/workflow-commands-for-github-actions), there is the `metadata2gha` command available.
-This generates based on metadata.json, such as [Beaker](https://github.com/voxpupuli/beaker) setfiles, Puppet major versions and a Puppet unit test matrix.
+Based on metadata.json, it generates a Puppet unit test matrix and a [Beaker](https://github.com/voxpupuli/beaker) acceptance test matrix.
+
+For example, with this `metadata.json`:
+
+```json
+{
+  "name": "example-example",
+  "version": "1.0.0",
+  "author": "example",
+  "summary": "Example module",
+  "license": "Apache-2.0",
+  "source": "https://github.com/example/puppet-example",
+  "dependencies": [],
+  "operatingsystem_support": [
+    {
+      "operatingsystem": "Debian",
+      "operatingsystemrelease": ["12"]
+    },
+    {
+      "operatingsystem": "Gentoo"
+    },
+    {
+      "operatingsystem": "RedHat",
+      "operatingsystemrelease": ["9"]
+    }
+  ],
+  "requirements": [
+    {
+      "name": "puppet",
+      "version_requirement": ">= 7.0.0 < 9.0.0"
+    }
+  ]
+}
+```
 
 ```console
 $ metadata2gha
-puppet_major_versions=[{"name":"Puppet 8","value":8,"collection":"puppet8"},{"name":"Puppet 7","value":7,"collection":"puppet7"}]
 puppet_unit_test_matrix=[{"puppet":8,"ruby":"3.2"},{"puppet":7,"ruby":"2.7"}]
 puppet_beaker_test_matrix=[{"name":"Puppet 8 - Debian 12","env":{"BEAKER_PUPPET_COLLECTION":"puppet8","BEAKER_SETFILE":"debian12-64{hostname=debian12-64-puppet8}"}},{"name":"Puppet 7 - Debian 12","env":{"BEAKER_PUPPET_COLLECTION":"puppet7","BEAKER_SETFILE":"debian12-64{hostname=debian12-64-puppet7}"}}]
 ```
 
-Puppet major versions formatted for readability:
-```json
-[
-  {
-    "name": "Puppet 8",
-    "value": 8,
-    "collection": "puppet8"
-  },
-  {
-    "name": "Puppet 7",
-    "value": 7,
-    "collection": "puppet7"
-  }
-]
-```
+Gentoo and RedHat get no acceptance tests, see [Which operating systems get acceptance tests](#which-operating-systems-get-acceptance-tests).
 
 Puppet unit test matrix formatted for readability:
 ```json
@@ -168,7 +187,7 @@ Puppet unit test matrix formatted for readability:
 ]
 ```
 
-Beaker test matrix formatted for readability
+Beaker test matrix formatted for readability:
 ```json
 [
   {
@@ -329,6 +348,25 @@ The idea is to test unreleased packages.
   }
 ]
 ```
+
+### Which operating systems get acceptance tests
+
+The unit test matrix only depends on the Puppet versions in `requirements`.
+Which operating systems the unit tests run against is up to the module, usually with [rspec-puppet-facts](https://github.com/voxpupuli/rspec-puppet-facts).
+
+The Beaker test matrix only contains combinations that can actually run in GitHub Actions.
+An operating system release from `metadata.json` gets an acceptance test for a Puppet major version when:
+
+- It's not EOL according to `data/eol_dates.json`. EOL releases are skipped with a warning.
+- Beaker can generate a container setfile for it, see `PuppetMetadata::Beaker.os_supported?` in [beaker.rb](lib/puppet_metadata/beaker.rb).
+  These are AlmaLinux, Amazon, Archlinux, CentOS, Debian, Fedora, OracleLinux, Rocky and Ubuntu.
+- There's a Puppet package for that major version: an AIO build listed in [aio.rb](lib/puppet_metadata/aio.rb), or a distro package (`OperatingSystem.os_release_puppet_version` in [operatingsystem.rb](lib/puppet_metadata/operatingsystem.rb)).
+  Archlinux ships a rolling distro package.
+
+So some operating systems never get acceptance tests:
+
+- RedHat and SLES need a subscription to install packages.
+- Gentoo, FreeBSD, Solaris, Windows and others have no container setfile.
 
 ## Generating GitLab child pipelines
 
