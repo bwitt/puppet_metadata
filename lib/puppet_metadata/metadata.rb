@@ -144,6 +144,49 @@ module PuppetMetadata
       added
     end
 
+    # Add the releases of related operating systems, such as Rocky 9 when
+    # RedHat 9 is supported. Only non-EOL releases are added.
+    #
+    # @param [Date, nil] at The date to check the EOL time. Today is used when nil.
+    # @param [Array[String]] excluded Operating systems to never add
+    # @return [Hash[String, Array[String]]]
+    #   All added releases for each operating system
+    def add_related_operatingsystems(at = nil, excluded = [])
+      added = {}
+
+      OperatingSystem::RELATED.each do |family|
+        releases = family.flat_map { |os| operatingsystems[os] || [] }.uniq
+
+        family.each do |os|
+          next if excluded.include?(os)
+          # nil means all releases are supported
+          next if operatingsystems.key?(os) && operatingsystems[os].nil?
+
+          missing = (releases & OperatingSystem.supported_releases(os, at)) - operatingsystems.fetch(os, [])
+          added[os] = missing if missing.any?
+        end
+      end
+
+      return added if added.empty?
+
+      metadata['operatingsystem_support'] = operatingsystems.map do |os, releases|
+        result = { 'operatingsystem' => os }
+        releases = sort_releases(releases + added[os]) if added.key?(os)
+        result['operatingsystemrelease'] = releases unless releases.nil?
+        result
+      end
+      added.each do |os, releases|
+        next if operatingsystems.key?(os)
+
+        metadata['operatingsystem_support'] << { 'operatingsystem' => os, 'operatingsystemrelease' => releases }
+      end
+
+      # Clear the memoized operatingsystems so it gets recalculated
+      @operatingsystems = nil
+
+      added
+    end
+
     # @param [Date, nil] at The date to check the EOL time. Today is used when nil.
     # @param [String, nil] desired_os the name of the operating system from metadata.json we want to update. All OSes are processed when nil.
     # @return [Hash[String, Array[String]]]
@@ -289,6 +332,12 @@ module PuppetMetadata
       (requirement.begin.major..end_major).select do |major|
         requirement.include?(SemanticPuppet::Version.new(major, 0, 0)) || requirement.include?(SemanticPuppet::Version.new(major, 99, 99))
       end
+    end
+
+    def sort_releases(releases)
+      return releases unless releases.all? { |release| Gem::Version.correct?(release) }
+
+      releases.sort_by { |release| Gem::Version.new(release) }
     end
 
     def build_version_requirement_hash(array)

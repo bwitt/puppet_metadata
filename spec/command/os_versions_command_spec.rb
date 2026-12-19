@@ -163,6 +163,46 @@ describe OsVersionsCommand do
       end
     end
 
+    context 'with --add-related' do
+      let(:options) { super().merge(add_related: true, at: Date.new(2025, 1, 1)) }
+      let(:metadata_content) do
+        super().merge(
+          operatingsystem_support: [
+            { operatingsystem: 'RedHat', operatingsystemrelease: ['9'] },
+          ],
+        )
+      end
+      let(:written_data) { [] }
+
+      before do
+        allow(PuppetMetadata).to receive(:write) do |_path, metadata|
+          written_data << metadata
+        end
+      end
+
+      it 'shows the added releases' do
+        expect { command.run }.to output("Added related support:\nAlmaLinux => 9\nCentOS => 9\nRocky => 9\n").to_stdout
+      end
+
+      context 'with --exclude' do
+        let(:options) { super().merge(exclude: %w[AlmaLinux CentOS]) }
+
+        it 'writes the metadata without the excluded OSes' do
+          capture_stdout { command.run }
+          expect(written_data.last.operatingsystems).to eq({ 'RedHat' => ['9'], 'Rocky' => ['9'] })
+        end
+      end
+
+      context 'with --noop' do
+        let(:options) { super().merge(noop: true) }
+
+        it 'shows what would be added without writing' do
+          expect { command.run }.to output(/\[NOOP\] Would add related support:/).to_stdout
+          expect(PuppetMetadata).not_to have_received(:write)
+        end
+      end
+    end
+
     context 'with both --add-missing and --remove-eol' do
       let(:options) { super().merge(add_missing: true, remove_eol: true) }
 

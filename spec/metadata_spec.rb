@@ -286,6 +286,46 @@ describe PuppetMetadata::Metadata do
         end
       end
 
+      describe 'add_related_operatingsystems' do
+        include_context 'with mock eol dates'
+
+        let(:date) { Date.new(2025, 1, 1) }
+        let(:metadata) do
+          super().merge(
+            operatingsystem_support: [
+              { operatingsystem: 'RedHat', operatingsystemrelease: %w[7 8 9] },
+              { operatingsystem: 'Rocky', operatingsystemrelease: %w[9] },
+              { operatingsystem: 'CentOS' },
+              { operatingsystem: 'Debian', operatingsystemrelease: %w[12] },
+            ],
+          )
+        end
+
+        it 'returns the non-EOL releases added for related operating systems' do
+          expect(subject.add_related_operatingsystems(date)).to eq({ 'AlmaLinux' => %w[8 9], 'Rocky' => %w[8] })
+        end
+
+        it 'adds them to the operating systems' do
+          subject.add_related_operatingsystems(date)
+          expect(subject.operatingsystems).to eq({
+                                                   'RedHat' => %w[7 8 9],
+                                                   'Rocky' => %w[8 9],
+                                                   'CentOS' => nil,
+                                                   'Debian' => %w[12],
+                                                   'AlmaLinux' => %w[8 9],
+                                                 })
+        end
+
+        it 'skips excluded operating systems' do
+          expect(subject.add_related_operatingsystems(date, ['AlmaLinux'])).to eq({ 'Rocky' => %w[8] })
+        end
+
+        it 'leaves complete metadata unchanged' do
+          subject.add_related_operatingsystems(date)
+          expect(subject.add_related_operatingsystems(date)).to eq({})
+        end
+      end
+
       describe 'remove_eol_operatingsystems' do
         it 'removes EOL operating systems' do
           expect(subject.remove_eol_operatingsystems(at)).to eq({ 'Ubuntu' => ['14.04'] })

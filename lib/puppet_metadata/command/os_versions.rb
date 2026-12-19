@@ -11,6 +11,12 @@ class OsVersionsCommand < PuppetMetadata::BaseCommand
       opts.on('--os OPERATINGSYSTEM', 'Only process the specific operating system') do |value|
         options[:os] = value
       end
+      opts.on('--add-related', 'Add releases of related OSes, such as Rocky 9 when RedHat 9 is supported, to metadata.json') do
+        options[:add_related] = true
+      end
+      opts.on('--exclude OPERATINGSYSTEMS', Array, 'Never add these comma separated OSes with --add-related') do |value|
+        options[:exclude] = value
+      end
       opts.on('--add-missing', 'Add missing supported OS versions to metadata.json') do
         options[:add_missing] = true
       end
@@ -24,20 +30,15 @@ class OsVersionsCommand < PuppetMetadata::BaseCommand
   end
 
   def run
-    changes_made = false
-
-    if @options[:add_missing] && @options[:remove_eol]
-      # Run both operations in sequence
-      changes_made |= add_missing
-      changes_made |= remove_eol
-    elsif @options[:add_missing]
-      changes_made = add_missing
-    elsif @options[:remove_eol]
-      changes_made = remove_eol
-    else
+    unless @options[:add_related] || @options[:add_missing] || @options[:remove_eol]
       list_versions
       return
     end
+
+    changes_made = false
+    changes_made |= add_related if @options[:add_related]
+    changes_made |= add_missing if @options[:add_missing]
+    changes_made |= remove_eol if @options[:remove_eol]
 
     PuppetMetadata.write(filename, metadata) if changes_made && !@options[:noop]
   end
@@ -45,6 +46,19 @@ class OsVersionsCommand < PuppetMetadata::BaseCommand
   private
 
   # rubocop:disable Naming/PredicateMethod
+  def add_related
+    added = metadata.add_related_operatingsystems(@options[:at], @options.fetch(:exclude, []))
+
+    return false unless added.any?
+
+    puts @options[:noop] ? '[NOOP] Would add related support:' : 'Added related support:'
+    added.each do |os, releases|
+      puts "#{os} => #{releases.join(', ')}"
+    end
+
+    true
+  end
+
   def add_missing
     added = metadata.add_supported_operatingsystems(@options[:at], @options[:os])
 

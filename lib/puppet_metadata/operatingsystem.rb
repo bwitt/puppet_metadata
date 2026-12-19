@@ -17,6 +17,11 @@ module PuppetMetadata
     # Lazy load the JSON data to minimize disk I/O and JSON parsing.
     EOL_DATES_FILE = File.expand_path('../../data/eol_dates.json', __dir__).freeze
 
+    # Operating systems that are rebuilds of each other, with the same major releases
+    RELATED = [
+      %w[AlmaLinux CentOS OracleLinux RedHat Rocky Scientific],
+    ].freeze
+
     def self.const_missing(name)
       return super unless name == :EOL_DATES
 

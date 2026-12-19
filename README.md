@@ -17,6 +17,7 @@ Its API allow easy iteration over its illogical data structures.
     - [List supported OS versions](#list-supported-os-versions)
     - [Add missing supported OS versions](#add-missing-supported-os-versions)
     - [Remove EOL OS versions](#remove-eol-os-versions)
+    - [Add related OS versions](#add-related-os-versions)
   - [Generating Github Actions outputs](#generating-github-actions-outputs)
   - [Generating GitLab child pipelines](#generating-gitlab-child-pipelines)
   - [Work with the API](#work-with-the-api)
@@ -125,6 +126,30 @@ $ bundle exec puppet-metadata os-versions --add-missing --noop
 CentOS => 10
 Debian => 13
 ```
+
+### Add related OS versions
+
+Use `--add-related` to add the same releases of related operating systems, which are rebuilds of each other with the same major releases.
+These are AlmaLinux, CentOS, OracleLinux, RedHat, Rocky and Scientific.
+Only non-EOL releases are added:
+
+```
+$ bundle exec puppet-metadata os-versions --add-related
+Added related support:
+AlmaLinux => 8, 9
+CentOS => 9
+OracleLinux => 8, 9
+Rocky => 8
+```
+
+A module doesn't always work on every rebuild, for example because of different repositories.
+Use `--exclude` with a comma separated list to never add those operating systems:
+
+```
+$ bundle exec puppet-metadata os-versions --add-related --exclude OracleLinux,CentOS
+```
+
+It runs before `--add-missing` and `--remove-eol`.
 
 ## Generating Github Actions outputs
 
